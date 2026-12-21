@@ -18,6 +18,5 @@ use sysinfo::{Networks, System};
 /// Freshly refreshed system data for one tick.
 pub struct Sources<'a> {
     pub system: &'a System,
-    #[expect(dead_code, reason = "read by the network panel once it is built")]
     pub networks: &'a Networks,
 }
