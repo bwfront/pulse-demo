@@ -1,0 +1,10 @@
+[package]
+name = "pulse"
+version = "0.1.0"
+edition = "2024"
+description = "A live system dashboard for the terminal"
+license = "MIT"
+
+[dependencies]
+ratatui = "0.30.2"
+sysinfo = "0.40.5"
