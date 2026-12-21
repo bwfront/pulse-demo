@@ -1,12 +1,14 @@
-//! One module per dashboard panel. Each panel keeps its own state,
-//! updates it from [`Sources`] once per tick, and draws itself into its area.
+//! Dashboard panels and the keyboard shortcuts overlay.
+//! Each system panel updates its own state from [`Sources`] once per tick.
 
 mod cpu;
+mod help;
 mod memory;
 mod network;
 mod processes;
 
 pub use cpu::CpuPanel;
+pub use help::render_help;
 pub use memory::MemoryPanel;
 pub use network::NetworkPanel;
 pub use processes::ProcessPanel;

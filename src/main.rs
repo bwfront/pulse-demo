@@ -23,19 +23,79 @@ fn main() -> io::Result<()> {
 fn run(terminal: &mut ratatui::DefaultTerminal) -> io::Result<()> {
     let mut app = App::new().map_err(io::Error::other)?;
     let mut last_tick = Instant::now();
+    let mut show_help = false;
     loop {
-        terminal.draw(|frame| app.render(frame))?;
+        terminal.draw(|frame| {
+            app.render(frame);
+            if show_help {
+                panels::render_help(frame);
+            }
+        })?;
         let timeout = TICK.saturating_sub(last_tick.elapsed());
         if event::poll(timeout)?
             && let Event::Key(key) = event::read()?
             && key.kind == KeyEventKind::Press
-            && matches!(key.code, KeyCode::Char('q') | KeyCode::Esc)
+            && handle_key(key.code, &mut show_help)
         {
             return Ok(());
         }
         if last_tick.elapsed() >= TICK {
             app.tick();
             last_tick = Instant::now();
+        }
+    }
+}
+
+/// Returns whether the key press should quit the dashboard.
+fn handle_key(code: KeyCode, show_help: &mut bool) -> bool {
+    match code {
+        KeyCode::Char('?') => *show_help = !*show_help,
+        KeyCode::Esc if *show_help => *show_help = false,
+        KeyCode::Char('q') | KeyCode::Esc => return true,
+        _ => {}
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn question_mark_toggles_help() {
+        let mut show_help = false;
+        assert!(!handle_key(KeyCode::Char('?'), &mut show_help));
+        assert!(show_help);
+        assert!(!handle_key(KeyCode::Char('?'), &mut show_help));
+        assert!(!show_help);
+    }
+
+    #[test]
+    fn escape_closes_open_help() {
+        let mut show_help = true;
+        assert!(!handle_key(KeyCode::Esc, &mut show_help));
+        assert!(!show_help);
+    }
+
+    #[test]
+    fn escape_quits_when_help_is_closed() {
+        let mut show_help = false;
+        assert!(handle_key(KeyCode::Esc, &mut show_help));
+    }
+
+    #[test]
+    fn q_quits_with_or_without_help() {
+        for mut show_help in [false, true] {
+            assert!(handle_key(KeyCode::Char('q'), &mut show_help));
+        }
+    }
+
+    #[test]
+    fn unrelated_keys_leave_help_unchanged() {
+        for visible in [false, true] {
+            let mut show_help = visible;
+            assert!(!handle_key(KeyCode::Char('x'), &mut show_help));
+            assert_eq!(show_help, visible);
         }
     }
 }
